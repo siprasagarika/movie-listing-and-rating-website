@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+body { margin:0; font-family:'Poppins',sans-serif; background:linear-gradient(135deg,#1a0000,#000); color:#fff; }
+header{text-align:center;padding:20px;} h1{color:#ff4d6d;}
+.search-bar{display:flex;justify-content:center;margin:20px;}
+.search-bar input{padding:10px;width:300px;border-radius:20px;border:none;}
+.container{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;padding:20px;}
+.card{background:#2b0000;border-radius:15px;overflow:hidden;transition:.3s;cursor:pointer;}
+.card:hover{transform:scale(1.05);} .card img{width:100%;height:300px;object-fit:cover;}
+.card-content{padding:15px;} .rating span{cursor:pointer;font-size:20px;}
+button{background:#ff4d6d;border:none;padding:8px 12px;border-radius:10px;color:#fff;cursor:pointer;}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.8);justify-content:center;align-items:center;}
+.modal-content{background:#1a0000;padding:20px;border-radius:10px;max-width:600px;width:90%;}
+.close{float:right;cursor:pointer;font-size:20px;} iframe{width:100%;height:300px;}
+</style>
+</head>
+<body>
+<header><h1>🎬 Movie Hub</h1></header>
+<div class="search-bar"><input type="text" id="search" placeholder="Search movies..."></div>
+<div class="container" id="movieContainer"></div>
+
+<div class="modal" id="modal">
+<div class="modal-content">
+<span class="close" onclick="closeModal()">&times;</span>
+<h2 id="modalTitle"></h2>
+<p id="modalDesc"></p>
+<iframe id="trailer"></iframe>
+</div></div>
+
+<script>
+
+const movies=[
+{title:"Jumanji: Welcome to the Jungle",genre:"Adventure",year:2017,image:"https://image.tmdb.org/t/p/w500/pSgXKPU5h6U89ipF7HBYajvYt7j.jpg",description:"Teens get trapped in a video game.",trailer:"https://www.youtube.com/embed/2QKg5SZ_35I"},
+{title:"Jumanji: The Next Level",genre:"Adventure",year:2019,image:"https://image.tmdb.org/t/p/w500/jyw8VKYEiM1UDzPB7NsisUgBeJ8.jpg",description:"Return to the game world.",trailer:"https://www.youtube.com/embed/rBxcF-r9Ibs"},
+{title:"Veer-Zaara",genre:"Romance",year:2004,image:"https://image.tmdb.org/t/p/w500/8sX8ZJQ9zG7vV9V6S9z2I5dUvNb.jpg",description:"Love story across borders.",trailer:"https://www.youtube.com/embed/OSaVImLnnsw"},
+{title:"Kabhi Khushi Kabhie Gham",genre:"Drama",year:2001,image:"https://image.tmdb.org/t/p/w500/4KpNHv3bG9hZ9kU9nV7k9X5qX6U.jpg",description:"Family and emotions.",trailer:"https://www.youtube.com/embed/14t5w8h9k6k"},
+{title:"Kuch Kuch Hota Hai",genre:"Romance",year:1998,image:"https://image.tmdb.org/t/p/w500/7H5iQZk4qR6v9kF6r7xYV2pA0zQ.jpg",description:"College love story.",trailer:"https://www.youtube.com/embed/SKZFPf6Z6cE"},
+{title:"Vivah",genre:"Romance",year:2006,image:"https://image.tmdb.org/t/p/w500/k9tv1rXZbOhH7eiCk378xG1qXkF.jpg",description:"Traditional love story.",trailer:"https://www.youtube.com/embed/4n7oY6uY5Y0"},
+{title:"The Conjuring",genre:"Horror",year:2013,image:"https://image.tmdb.org/t/p/w500/wVYREutTvI2tmxr6ujrHT704wGF.jpg",description:"Paranormal investigators.",trailer:"https://www.youtube.com/embed/k10ETZ41q5o"},
+{title:"Insidious",genre:"Horror",year:2010,image:"https://image.tmdb.org/t/p/w500/1eg0gB1H6f4Q2nN5kW9qj7Kz7sO.jpg",description:"Supernatural horror.",trailer:"https://www.youtube.com/embed/zuZnRUcoWos"},
+{title:"Sultan",genre:"Drama",year:2016,image:"https://image.tmdb.org/t/p/w500/3Q0K6K1ZC9y5lU3y4v7y8gG0kHk.jpg",description:"Wrestler's journey.",trailer:"https://www.youtube.com/embed/wPxqcq6Byq0"},
+{title:"1920",genre:"Horror",year:2008,image:"https://image.tmdb.org/t/p/w500/2QKp8nQ3Z8m5x7p3Zz6w7m3Z6y8.jpg",description:"Haunted house story.",trailer:"https://www.youtube.com/embed/6J8hZ6n0h5A"},
+{title:"Student of the Year",genre:"Drama",year:2012,image:"https://image.tmdb.org/t/p/w500/7vYhZk3F0Y8kZ3k8r9f8V5g2Y9.jpg",description:"College competition.",trailer:"https://www.youtube.com/embed/fivOhPjX9YM"},
+{title:"Jai Ho",genre:"Action",year:2014,image:"https://image.tmdb.org/t/p/w500/6xKCYgH16U4h4g8s7P8u7v7y8k.jpg",description:"Helping others chain.",trailer:"https://www.youtube.com/embed/kd1m0ZVd2V0"},
+{title:"Sita Ramam",genre:"Romance",year:2022,image:"https://image.tmdb.org/t/p/w500/6G2fLCVm9fiLyHvBrccq6GSe2ih.jpg",description:"Epic love story.",trailer:"https://www.youtube.com/embed/Ljk6tGZ1l3A"},
+{title:"Hi Nanna",genre:"Drama",year:2023,image:"https://image.tmdb.org/t/p/w500/8b7h3x0N1gXk4H9mYd3P7QxY9Q.jpg",description:"Emotional father story.",trailer:"https://www.youtube.com/embed/F2QpYw9lK4M"},
+{title:"Half Girlfriend",genre:"Romance",year:2017,image:"https://image.tmdb.org/t/p/w500/tWqifoYuwLETmmasnGHO7xBjEtt.jpg",description:"Love and friendship.",trailer:"https://www.youtube.com/embed/KmfqREc-bbI"},
+{title:"Ae Dil Hai Mushkil",genre:"Romance",year:2016,image:"https://image.tmdb.org/t/p/w500/7H5iQZk4qR6v9kF6r7xYV2pA0zQ.jpg",description:"Unrequited love.",trailer:"https://www.youtube.com/embed/6FURuLYrR_Q"},
+
+{title:"Your Name",genre:"Anime",year:2016,image:"https://image.tmdb.org/t/p/w500/q719jXXEzOoYaps6babgKnONONX.jpg",description:"Two strangers mysteriously swap bodies.",trailer:"https://www.youtube.com/embed/xU47nhruN-Q"},
+{title:"A Silent Voice",genre:"Anime",year:2016,image:"https://image.tmdb.org/t/p/w500/tuFaWiqX0TXoWu7DGNcmX3UW7sT.jpg",description:"A story of redemption.",trailer:"https://www.youtube.com/embed/nfK6UgLra7g"},
+{title:"Grave of the Fireflies",genre:"Anime",year:1988,image:"https://image.tmdb.org/t/p/w500/qG3RYlIVpTYclR9TYIsy8p7m7AT.jpg",description:"Heartbreaking war story.",trailer:"https://www.youtube.com/embed/4vPeTSRd580"},
+{title:"Demon Slayer: Mugen Train",genre:"Anime",year:2020,image:"https://image.tmdb.org/t/p/w500/h8Rb9gBr48ODIwYUttZNYeMWeUU.jpg",description:"Demon battle on a train.",trailer:"https://www.youtube.com/embed/ATJYac_dORw"},
+{title:"Weathering With You",genre:"Anime",year:2019,image:"https://image.tmdb.org/t/p/w500/6Fq6jzH3Rk6s3B9k6d1X4Qy9h9X.jpg",description:"Girl controls weather.",trailer:"https://www.youtube.com/embed/Q6iK6DjV_iE"},
+{title:"Suzume",genre:"Anime",year:2022,image:"https://image.tmdb.org/t/p/w500/vIeu8WysZrTSFb2uhPViKjX9EcC.jpg",description:"Closing disaster doors.",trailer:"https://www.youtube.com/embed/5pTcio2hTSw"},
+{title:"Ocean Waves",genre:"Anime",year:1993,image:"https://image.tmdb.org/t/p/w500/5c0ovjT41KnYIHYuF4AWsTe3sKh.jpg",description:"Youth story.",trailer:"https://www.youtube.com/embed/2F9Y4yXq5u0"},
+{title:"The Aviator",genre:"Drama",year:2004,image:"https://image.tmdb.org/t/p/w500/zB0N4gY9g1j9e1V0zB7p5ZzY3pE.jpg",description:"Howard Hughes biopic.",trailer:"https://www.youtube.com/embed/FebPJlmgldE"},
+{title:"Babylon",genre:"Drama",year:2022,image:"https://image.tmdb.org/t/p/w500/wjOHjWCUE0YzDiEzKv8AfqHj3ir.jpg",description:"Hollywood rise and fall.",trailer:"https://www.youtube.com/embed/5muQK7CuFtY"},
+{title:"La La Land",genre:"Romance",year:2016,image:"https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",description:"Dreams and love.",trailer:"https://www.youtube.com/embed/0pdqf4P9MB8"},
+{title:"Argo",genre:"Thriller",year:2012,image:"https://image.tmdb.org/t/p/w500/5Z9Hh9Q7cEJQK8vH2n6h6u7q0p.jpg",description:"CIA rescue mission.",trailer:"https://www.youtube.com/embed/J7AjYcALP8k"},
+{title:"Beauty and the Beast",genre:"Fantasy",year:2017,image:"https://image.tmdb.org/t/p/w500/hKegSKIDep2ewJWPUQD7u0KqFIp.jpg",description:"Magical love story.",trailer:"https://www.youtube.com/embed/e3Nl_TCQXuw"},
+{title:"Cinderella",genre:"Fantasy",year:2015,image:"https://image.tmdb.org/t/p/w500/j91LJmcWo16CArFOoapsz84bwxb.jpg",description:"Classic fairy tale.",trailer:"https://www.youtube.com/embed/20DF6U1HcGQ"},
+{title:"Alice in Wonderland",genre:"Fantasy",year:2010,image:"https://image.tmdb.org/t/p/w500/o0kre9wRCZz3jjSjaru7QU0UtFz.jpg",description:"Magical adventure.",trailer:"https://www.youtube.com/embed/9POCgSRVvf0"}
+];
+const container=document.getElementById("movieContainer");
+function displayMovies(list){container.innerHTML="";list.forEach(movie=>{const card=document.createElement("div");card.className="card";card.innerHTML=`<img src="${movie.image}" onerror="this.src='https://via.placeholder.com/300x450?text=No+Image'"><div class="card-content"><h3>${movie.title}</h3><p>${movie.genre} | ${movie.year}</p><div class="rating">${[1,2,3,4,5].map(i=>`<span onclick="rate(this)">⭐</span>`).join("")}</div><button onclick="openModal('${movie.title}','${movie.description}','${movie.trailer}')">Watch Trailer</button></div>`;container.appendChild(card);});}
+
+function rate(star){const stars=star.parentNode.children;for(let i=0;i<stars.length;i++){stars[i].style.color=i<=[...stars].indexOf(star)?"gold":"white";}}
+const modal = document.getElementById("modal");
+const modalTitle = document.getElementById("modalTitle");
+const modalDesc = document.getElementById("modalDesc");
+
+function openModal(title,desc,trailer){modal.style.display="flex";modalTitle.innerText=title;modalDesc.innerText=desc;document.getElementById("trailer").src=trailer;}
+function closeModal(){modal.style.display="none";document.getElementById("trailer").src="";}
+
+document.getElementById("search").addEventListener("input",e=>{const val=e.target.value.toLowerCase();displayMovies(movies.filter(m=>m.title.toLowerCase().includes(val)));});
+
+displayMovies(movies);
+</script>
+</body>
+</html>
